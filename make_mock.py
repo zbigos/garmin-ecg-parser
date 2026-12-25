@@ -72,18 +72,69 @@ def draw_grid(canvas: Canvas, top: float) -> None:
         canvas.line(LEFT, y, LEFT + WIDTH, y)
 
 
+def text(canvas: Canvas, x: float, y: float, value: str, size: float = 7.0,
+         gray: float = 0.55, right: bool = False) -> None:
+    """Write text with its baseline y measured from the page top."""
+    canvas.setFont("Helvetica", size)
+    canvas.setFillGray(gray)
+    draw = canvas.drawRightString if right else canvas.drawString
+    draw(x, PAGE_H - y, value)
+
+
+def draw_fields(canvas: Canvas) -> None:
+    """Fill in every text field of the report, with personal ones snipped."""
+    text(canvas, 30, 34, "ECG Recording - Sinus Rhythm", 14, 0.2)
+    text(canvas, 30, 49, "[snip] @ [snip]", 10)
+    text(canvas, 762, 36, "[snip]", 10, 0.0, right=True)
+    text(canvas, 762, 47, "[snip] ([snip] yr) \u2022 [snip]", right=True)
+    for x, value, label in ((30, "Sinus Rhythm", "Result"),
+                            (224.5, "70 bpm", "Average Heart Rate"),
+                            (419, "--", "Symptoms Reported")):
+        text(canvas, x, 86, value, 12, 0.2)
+        text(canvas, x, 96, label)
+    text(canvas, 30, 126, "This ECG recording does not show signs of AFib.", 12, 0.2)
+    text(canvas, 30, 137, "Summary")
+    text(canvas, 30, 486, "25mm/s, 10mm/mV, 512Hz, [snip] SW [snip], "
+         "Garmin ECG App: 1.1.4, GCM-Android-5.31.1, PDF Template 1.2.122, "
+         "Garmin Connect Backend 25.16.0.", 8, 0.3)
+    text(canvas, 30, 496, "This waveform is similar to a Lead I ECG. For more "
+         "information, see Instructions for Use.", 8, 0.3)
+    text(canvas, 30, 580, "Report downloaded from Garmin Connect on [snip]", 7.5, 0.3)
+    text(canvas, 30, 589, "Recorded on [snip]", 7.5)
+    text(canvas, 762, 584, "1 of 1", 7.5, 0.3, right=True)
+
+
+def draw_seconds(canvas: Canvas, row: int, top: float) -> None:
+    """Draw the one-second tick marks and labels under a strip."""
+    bottom = top + HEIGHT
+    canvas.setStrokeGray(0.0)
+    canvas.setLineWidth(0.75)
+    for i in range(10):
+        x = LEFT + i * WIDTH / 10.0
+        canvas.line(x, PAGE_H - bottom, x, PAGE_H - bottom - 10)
+        text(canvas, x + 6, bottom + 10, f"{row * 10 + i}s")
+
+
+def draw_watermark(canvas: Canvas) -> None:
+    """Stamp a faint notice so the page cannot pass as a real record."""
+    canvas.saveState()
+    canvas.translate(PAGE_W / 2, PAGE_H / 2)
+    canvas.rotate(30)
+    canvas.setFillColorRGB(0.5, 0.5, 0.5, alpha=0.22)
+    canvas.setFont("Helvetica-Bold", 54)
+    canvas.drawCentredString(0, 0, "MOCK - SYNTHETIC DATA")
+    canvas.restoreState()
+
+
 def write_pdf(path: Path, mv: FloatArray) -> None:
     """Write the mock report: header, three strips and calibration pulse."""
     canvas = Canvas(str(path), pagesize=(PAGE_W, PAGE_H), invariant=1)
     canvas.setTitle("Mock ECG report (synthetic data)")
-    canvas.setFont("Helvetica-Bold", 16)
-    canvas.drawString(LEFT, PAGE_H - 45, "MOCK ECG Recording - synthetic data")
-    canvas.setFont("Helvetica", 9)
-    canvas.drawString(LEFT, PAGE_H - 62, "Name: [snip]   Birthday: [snip]")
-    canvas.drawString(LEFT, PAGE_H - 485, "25mm/s, 10mm/mV. Not a real recording.")
+    draw_fields(canvas)
 
     for row, top in enumerate(TOPS):
         draw_grid(canvas, top)
+        draw_seconds(canvas, row, top)
         # The first 0.5 s is left blank for the calibration pulse.
         first = int(0.5 * FS) if row == 0 else row * 10 * FS
         last = min((row + 1) * 10 * FS, mv.size - 1)
@@ -100,6 +151,7 @@ def write_pdf(path: Path, mv: FloatArray) -> None:
     canvas.setStrokeColorRGB(0, 0, 0)
     canvas.setLineWidth(1.25)
     polyline(canvas, px, py)
+    draw_watermark(canvas)
     canvas.save()
 
 
