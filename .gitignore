@@ -1,0 +1,6 @@
+# Keep real recordings out of git
+*.pdf
+*.csv
+*.png
+!sample/*
+__pycache__/
