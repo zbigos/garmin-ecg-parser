@@ -4,6 +4,12 @@ Turn a Garmin Connect ECG report (PDF) into a CSV and a matplotlib plot.
 The waveform is stored in the PDF as vector paths, so it is read directly,
 with no image tracing.
 
+Input: a report PDF ([mock sample](sample/mock_ecg.pdf))
+
+[![Mock ECG report](sample/mock_report.png)](sample/mock_ecg.pdf)
+
+Output: the parsed recording
+
 ![Parsed mock recording](sample/mock_ecg.png)
 
 ## Usage
@@ -24,6 +30,7 @@ details read `[redacted]`. To regenerate it:
 ```sh
 python make_mock.py sample/mock_ecg.pdf
 python garmin_ecg.py sample/mock_ecg.pdf --csv sample/mock_ecg.csv --png sample/mock_ecg.png
+pdftoppm -r 110 -png -singlefile sample/mock_ecg.pdf sample/mock_report
 ```
 
 ## Limitations

@@ -102,19 +102,14 @@ def write_csv(path: Path, rec: Recording) -> None:
 
 
 def plot(rec: Recording, png: Path) -> None:
-    """Draw the trace as stacked 10 s strips and save it as an image."""
-    rows = int(np.ceil((rec.t[-1] + 1e-9) / STRIP_SECONDS))
-    fig, axes = plt.subplots(rows, 1, figsize=(16, 3 * rows), sharey=True,
-                             squeeze=False)
-    for row, ax in enumerate(axes[:, 0]):
-        start = row * STRIP_SECONDS
-        sel = (rec.t >= start) & (rec.t <= start + STRIP_SECONDS)
-        ax.plot(rec.t[sel], rec.mv[sel], color="crimson", lw=0.9)
-        ax.set_xlim(start, start + STRIP_SECONDS)
-        ax.set_xticks(np.arange(start, start + STRIP_SECONDS + 0.1, 1.0))
-        ax.set_ylabel("mV")
-        ax.grid(alpha=0.3)
-    axes[-1, 0].set_xlabel("time (s)")
+    """Draw the whole recording on one continuous axis and save it."""
+    fig, ax = plt.subplots(figsize=(24, 4))
+    ax.plot(rec.t, rec.mv, color="crimson", lw=0.8)
+    ax.set_xlim(0, rec.t[-1])
+    ax.set_xticks(np.arange(0, rec.t[-1] + 1, 1.0))
+    ax.set_xlabel("time (s)")
+    ax.set_ylabel("mV")
+    ax.grid(alpha=0.3)
     fig.tight_layout()
     fig.savefig(png, dpi=130)
 

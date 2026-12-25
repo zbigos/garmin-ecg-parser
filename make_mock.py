@@ -37,17 +37,38 @@ WAVES = {
 }
 
 
-def synth_ecg(seconds: float = 30.0, bpm: float = 70.0, seed: int = 1) -> FloatArray:
-    """Return a synthetic ECG in mV, sampled at FS, with slight RR jitter."""
+def beat_times(seconds: float, bpm: float,
+               rng: np.random.Generator) -> FloatArray:
+    """Return R peak times with breathing-linked and slow rate variation."""
+    beats = [0.4]
+    while beats[-1] < seconds + 0.5:
+        now = beats[-1]
+        breathing = 0.06 * np.sin(2 * np.pi * now / 4.3)
+        drift = 0.05 * np.sin(2 * np.pi * now / 23.0 + 1.0)
+        jitter = rng.normal(0.0, 0.018)
+        beats.append(now + 60.0 / bpm * (1 + breathing + drift + jitter))
+    return np.asarray(beats)
+
+
+def synth_ecg(seconds: float = 30.0, bpm: float = 72.0, seed: int = 1) -> FloatArray:
+    """Return a synthetic ECG in mV with varying rate, height and baseline."""
     rng = np.random.default_rng(seed)
     t = np.arange(int(seconds * FS)) / FS
-    mv = rng.normal(0.0, 0.008, t.size)
-    beat = 0.4
-    while beat < seconds + 0.5:
+    mv = rng.normal(0.0, 0.012, t.size)
+    mv += 0.04 * np.sin(2 * np.pi * t / 4.3) + 0.025 * np.sin(2 * np.pi * t / 9.7)
+    for beat in beat_times(seconds, bpm, rng):
         for offset, width, amp in WAVES.values():
-            mv += amp * np.exp(-0.5 * ((t - beat - offset) / width) ** 2)
-        beat += 60.0 / bpm * rng.uniform(0.97, 1.03)
+            scale = rng.normal(1.0, 0.07)
+            mv += amp * scale * np.exp(-0.5 * ((t - beat - offset) / width) ** 2)
     return mv
+
+
+def average_bpm(seconds: float = 30.0, bpm: float = 72.0, seed: int = 1) -> int:
+    """Return the mean heart rate of the beats that synth_ecg draws."""
+    rng = np.random.default_rng(seed)
+    rng.normal(0.0, 0.012, int(seconds * FS))
+    beats = beat_times(seconds, bpm, rng)
+    return round(60.0 / float(np.mean(np.diff(beats[beats < seconds]))))
 
 
 def polyline(canvas: Canvas, x: FloatArray, y: FloatArray) -> None:
@@ -81,14 +102,38 @@ def text(canvas: Canvas, x: float, y: float, value: str, size: float = 7.0,
     draw(x, PAGE_H - y, value)
 
 
-def draw_fields(canvas: Canvas) -> None:
+def draw_icon(canvas: Canvas, x: float, y: float, r: float = 14.0) -> None:
+    """Draw a white heart with a pulse line on a blue disc, centred at (x, y)."""
+    canvas.saveState()
+    canvas.translate(x, PAGE_H - y)
+    canvas.scale(r / 14.0, r / 14.0)
+    canvas.setFillColorRGB(0.10, 0.46, 0.82)
+    canvas.circle(0, 0, 14, stroke=0, fill=1)
+    heart = canvas.beginPath()
+    heart.moveTo(0, -7)
+    heart.curveTo(-13, 1, -7, 11, 0, 4)
+    heart.curveTo(7, 11, 13, 1, 0, -7)
+    canvas.setFillColorRGB(1, 1, 1)
+    canvas.drawPath(heart, stroke=0, fill=1)
+    pulse = canvas.beginPath()
+    pulse.moveTo(-9, 0)
+    for px, py in ((-4, 0), (-2, 3), (1, -4), (3, 0), (9, 0)):
+        pulse.lineTo(px, py)
+    canvas.setStrokeColorRGB(0.10, 0.46, 0.82)
+    canvas.setLineWidth(1.3)
+    canvas.drawPath(pulse, stroke=1, fill=0)
+    canvas.restoreState()
+
+
+def draw_fields(canvas: Canvas, bpm: int) -> None:
     """Fill in every text field of the report, with personal ones redacted."""
-    text(canvas, 30, 34, "ECG Recording - Sinus Rhythm", 14, 0.2)
-    text(canvas, 30, 49, "[redacted] @ [redacted]", 10)
+    draw_icon(canvas, 44, 38.5)
+    text(canvas, 66, 34, "ECG Recording - Sinus Rhythm", 14, 0.2)
+    text(canvas, 66, 49, "[redacted] @ [redacted]", 10)
     text(canvas, 762, 36, "[redacted]", 10, 0.0, right=True)
     text(canvas, 762, 47, "[redacted] ([redacted] yr) \u2022 [redacted]", right=True)
     for x, value, label in ((30, "Sinus Rhythm", "Result"),
-                            (224.5, "70 bpm", "Average Heart Rate"),
+                            (224.5, f"{bpm} bpm", "Average Heart Rate"),
                             (419, "--", "Symptoms Reported")):
         text(canvas, x, 86, value, 12, 0.2)
         text(canvas, x, 96, label)
@@ -119,7 +164,7 @@ def write_pdf(path: Path, mv: FloatArray) -> None:
     """Write the mock report: header, three strips and calibration pulse."""
     canvas = Canvas(str(path), pagesize=(PAGE_W, PAGE_H), invariant=1)
     canvas.setTitle("Mock ECG report (synthetic data)")
-    draw_fields(canvas)
+    draw_fields(canvas, average_bpm())
 
     for row, top in enumerate(TOPS):
         draw_grid(canvas, top)
