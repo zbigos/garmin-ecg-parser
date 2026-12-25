@@ -17,8 +17,9 @@ The CSV has two columns, `time_s` and `mv`.
 
 ## Sample data
 
-Everything in `sample/` is **synthetic**. It contains no real recording or
-personal details. To regenerate it:
+Everything in `sample/` is **mock data**: the waveform and heart rate are
+synthetic, not a real recording or medical record, and personal and watch
+details read `[redacted]`. To regenerate it:
 
 ```sh
 python make_mock.py sample/mock_ecg.pdf

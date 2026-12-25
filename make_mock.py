@@ -82,11 +82,11 @@ def text(canvas: Canvas, x: float, y: float, value: str, size: float = 7.0,
 
 
 def draw_fields(canvas: Canvas) -> None:
-    """Fill in every text field of the report, with personal ones snipped."""
+    """Fill in every text field of the report, with personal ones redacted."""
     text(canvas, 30, 34, "ECG Recording - Sinus Rhythm", 14, 0.2)
-    text(canvas, 30, 49, "[snip] @ [snip]", 10)
-    text(canvas, 762, 36, "[snip]", 10, 0.0, right=True)
-    text(canvas, 762, 47, "[snip] ([snip] yr) \u2022 [snip]", right=True)
+    text(canvas, 30, 49, "[redacted] @ [redacted]", 10)
+    text(canvas, 762, 36, "[redacted]", 10, 0.0, right=True)
+    text(canvas, 762, 47, "[redacted] ([redacted] yr) \u2022 [redacted]", right=True)
     for x, value, label in ((30, "Sinus Rhythm", "Result"),
                             (224.5, "70 bpm", "Average Heart Rate"),
                             (419, "--", "Symptoms Reported")):
@@ -94,13 +94,13 @@ def draw_fields(canvas: Canvas) -> None:
         text(canvas, x, 96, label)
     text(canvas, 30, 126, "This ECG recording does not show signs of AFib.", 12, 0.2)
     text(canvas, 30, 137, "Summary")
-    text(canvas, 30, 486, "25mm/s, 10mm/mV, 512Hz, [snip] SW [snip], "
+    text(canvas, 30, 486, "25mm/s, 10mm/mV, 512Hz, [redacted] SW [redacted], "
          "Garmin ECG App: 1.1.4, GCM-Android-5.31.1, PDF Template 1.2.122, "
          "Garmin Connect Backend 25.16.0.", 8, 0.3)
     text(canvas, 30, 496, "This waveform is similar to a Lead I ECG. For more "
          "information, see Instructions for Use.", 8, 0.3)
-    text(canvas, 30, 580, "Report downloaded from Garmin Connect on [snip]", 7.5, 0.3)
-    text(canvas, 30, 589, "Recorded on [snip]", 7.5)
+    text(canvas, 30, 580, "Report downloaded from Garmin Connect on [redacted]", 7.5, 0.3)
+    text(canvas, 30, 589, "Recorded on [redacted]", 7.5)
     text(canvas, 762, 584, "1 of 1", 7.5, 0.3, right=True)
 
 
@@ -113,17 +113,6 @@ def draw_seconds(canvas: Canvas, row: int, top: float) -> None:
         x = LEFT + i * WIDTH / 10.0
         canvas.line(x, PAGE_H - bottom, x, PAGE_H - bottom - 10)
         text(canvas, x + 6, bottom + 10, f"{row * 10 + i}s")
-
-
-def draw_watermark(canvas: Canvas) -> None:
-    """Stamp a faint notice so the page cannot pass as a real record."""
-    canvas.saveState()
-    canvas.translate(PAGE_W / 2, PAGE_H / 2)
-    canvas.rotate(30)
-    canvas.setFillColorRGB(0.5, 0.5, 0.5, alpha=0.22)
-    canvas.setFont("Helvetica-Bold", 54)
-    canvas.drawCentredString(0, 0, "MOCK - SYNTHETIC DATA")
-    canvas.restoreState()
 
 
 def write_pdf(path: Path, mv: FloatArray) -> None:
@@ -151,7 +140,6 @@ def write_pdf(path: Path, mv: FloatArray) -> None:
     canvas.setStrokeColorRGB(0, 0, 0)
     canvas.setLineWidth(1.25)
     polyline(canvas, px, py)
-    draw_watermark(canvas)
     canvas.save()
 
 
