@@ -6,8 +6,6 @@ with no image tracing.
 
 Input: a report PDF ([mock sample](sample/mock_ecg.pdf))
 
-[![Mock ECG report](sample/mock_report.png)](sample/mock_ecg.pdf)
-
 Output: the parsed recording
 
 ![Parsed mock recording](sample/mock_ecg.png)
@@ -30,7 +28,6 @@ details read `[redacted]`. To regenerate it:
 ```sh
 python make_mock.py sample/mock_ecg.pdf
 python garmin_ecg.py sample/mock_ecg.pdf --csv sample/mock_ecg.csv --png sample/mock_ecg.png
-pdftoppm -r 110 -png -singlefile sample/mock_ecg.pdf sample/mock_report
 ```
 
 ## Limitations
